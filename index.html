@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Mazin Money Manager</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#f4f6fb;font-family:Arial,sans-serif}
+header{padding:25px 20px;background:#172338}
+header h1{margin:0;font-size:25px}
+header p{color:#aab8ce}
+main{max-width:850px;margin:auto;padding:16px}
+section{background:#1c2a40;border-radius:14px;padding:17px;margin-bottom:15px}
+h2{font-size:18px;margin-top:0}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#263750;padding:15px;border-radius:12px}
+.stat small{color:#b6c4d8}
+.stat strong{display:block;font-size:23px;margin-top:8px}
+input,select,button{width:100%;padding:12px;border-radius:8px;border:1px solid #50617a;font-size:15px;margin:5px 0;background:#101d30;color:white}
+button{background:#287dce;border:0;font-weight:bold;cursor:pointer}
+button.delete{background:#9b3545;width:auto}
+label{font-size:13px;color:#c5d0df;display:block;margin-top:9px}
+.rowitem{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #40516a;padding:10px 0}
+.rowitem small{display:block;color:#aab8ce;margin-top:4px}
+.money{font-weight:bold;white-space:nowrap}
+.muted{color:#aab8ce;font-size:13px}
+.progress{height:12px;background:#40516a;border-radius:20px;overflow:hidden}
+.bar{height:100%;background:#36c994;width:0%}
+.notice{color:#f5ce78;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>💰 Mazin Money Manager</h1>
+<p>Your money. Your goals. Your future.</p>
+</header>
+<main>
+<section>
+<h2>📊 Financial dashboard</h2>
+<div class="cards">
+<div class="stat"><small>Total income</small><strong id="incomeTotal">£0</strong></div>
+<div class="stat"><small>Total expenses</small><strong id="expenseTotal">£0</strong></div>
+<div class="stat"><small>Outstanding debt</small><strong id="debtTotal">£0</strong></div>
+<div class="stat"><small>Dental savings</small><strong id="savingTotal">£0</strong></div>
+</div>
+<p id="balanceText" class="muted"></p>
+</section>
+
+<section>
+<h2>💷 Salary settings</h2>
+<label>Normal weekly salary (£)</label>
+<input id="weeklySalary" type="number" min="0" value="500">
+<button onclick="saveSalary()">Save salary setting</button>
+<p class="muted">Record actual salary payments in Income.</p>
+</section>
+
+<section>
+<h2>➕ Record income</h2>
+<label>Income type</label>
+<select id="incomeType">
+<option>Weekly salary</option>
+<option>Overtime / double pay</option>
+<option>Amazon Flex</option>
+<option>Deliveroo</option>
+<option>Other income</option>
+</select>
+<label>Amount received (£)</label>
+<input id="incomeAmount" type="number" min="0" placeholder="e.g. 500">
+<label>Date</label>
+<input id="incomeDate" type="date">
+<button onclick="addIncome()">Add income</button>
+</section>
+
+<section>
+<h2>🚲 Delivery work</h2>
+<p class="muted">Example: £100 earnings minus £10 bicycle rental.</p>
+<label>Delivery platform</label>
+<select id="deliveryPlatform">
+<option>Amazon Flex</option>
+<option>Deliveroo</option>
+</select>
+<label>Gross earnings (£)</label>
+<input id="deliveryAmount" type="number" min="0" value="100">
+<label>Bicycle rental (£)</label>
+<input id="bikeCost" type="number" min="0" value="10">
+<label>Date</label>
+<input id="deliveryDate" type="date">
+<button onclick="addDelivery()">Record delivery shift</button>
+<p id="deliveryPreview" class="muted">Estimated net earnings: £90</p>
+</section>
+
+<section>
+<h2>🧾 Add an expense</h2>
+<label>Description</label>
+<input id="expenseName" placeholder="e.g. Travel, food, rent">
+<label>Amount (£)</label>
+<input id="expenseAmount" type="number" min="0" placeholder="Amount">
+<label>Date</label>
+<input id="expenseDate" type="date">
+<button onclick="addExpense()">Add expense</button>
+</section>
+
+<section>
+<h2>💳 Debt tracker</h2>
+<label>Debt name</label>
+<input id="debtName" placeholder="e.g. Credit card">
+<label>Outstanding balance (£)</label>
+<input id="debtAmount" type="number" min="0" placeholder="Amount">
+<button onclick="addDebt()">Add debt</button>
+<div id="debtsList"></div>
+<label>Debt repayment (£)</label>
+<input id="repayAmount" type="number" min="0" placeholder="Amount paid">
+<label>Choose debt</label>
+<select id="repayDebt"></select>
+<button onclick="repayDebt()">Record repayment</button>
+</section>
+
+<section>
+<h2>🦷 Turkey dental savings goal</h2>
+<label>Target amount (£)</label>
+<input id="goalTarget" type="number" min="0" placeholder="Enter your budget">
+<button onclick="saveGoal()">Save target</button>
+<label>Amount to add to savings (£)</label>
+<input id="saveAmount" type="number" min="0" placeholder="Amount saved">
+<button onclick="addSaving()">Add to dental savings</button>
+<div class="progress"><div class="bar" id="goalBar"></div></div>
+<strong id="goalProgress">£0 saved</strong>
+<p id="goalRemaining" class="muted"></p>
+</section>
+
+<section>
+<h2>📚 Transaction history</h2>
+<div id="history"></div>
+<button onclick="exportData()">Export my data (CSV)</button>
+</section>
+<p class="notice">Records are stored in this browser on this device. Export backups regularly.</p>
+</main>
+
+<script>
+const KEY="mazinMoneyManager_v1";
+let data=JSON.parse(localStorage.getItem(KEY)||'{"salary":500,"goal":0,"savings":0,"income":[],"expenses":[],"debts":[]}');
+
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function val(id){return Number(document.getElementById(id).value)||0}
+function money(n){return "£"+Number(n).toFixed(2)}
+function today(){return new Date().toISOString().slice(0,10)}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+["incomeDate","expenseDate","deliveryDate"].forEach(id=>document.getElementById(id).value=today());
+
+function saveSalary(){data.salary=val("weeklySalary");save();alert("Salary saved")}
+function saveGoal(){data.goal=val("goalTarget");save();alert("Goal saved")}
+
+function addIncome(){
+let amount=val("incomeAmount");
+if(amount<=0)return alert("Enter an amount");
+data.income.push({name:document.getElementById("incomeType").value,amount,date:document.getElementById("incomeDate").value||today()});
+document.getElementById("incomeAmount").value="";
+save();
+}
+
+function previewDelivery(){
+document.getElementById("deliveryPreview").textContent="Estimated net earnings: "+money(val("deliveryAmount")-val("bikeCost"));
+}
+document.getElementById("deliveryAmount").addEventListener("input",previewDelivery);
+document.getElementById("bikeCost").addEventListener("input",previewDelivery);
+
+function addDelivery(){
+let gross=val("deliveryAmount"),bike=val("bikeCost");
+if(gross<=0)return alert("Enter earnings");
+let platform=document.getElementById("deliveryPlatform").value;
+let date=document.getElementById("deliveryDate").value||today();
+data.income.push({name:platform+" delivery",amount:gross,date});
+if(bike>0)data.expenses.push({name:"Bicycle rental - "+platform,amount:bike,date});
+save();previewDelivery();
+}
+
+function addExpense(){
+let amount=val("expenseAmount"),name=document.getElementById("expenseName").value.trim();
+if(amount<=0||!name)return alert("Enter name and amount");
+data.expenses.push({name,amount,date:document.getElementById("expenseDate").value||today()});
+document.getElementById("expenseName").value="";
+document.getElementById("expenseAmount").value="";
+save();
+}
+
+function addDebt(){
+let name=document.getElementById("debtName").value.trim(),amount=val("debtAmount");
+if(!name||amount<=0)return alert("Enter debt details");
+data.debts.push({name,amount});
+document.getElementById("debtName").value="";
+document.getElementById("debtAmount").value="";
+save();
+}
+
+function repayDebt(){
+let i=Number(document.getElementById("repayDebt").value),amount=val("repayAmount");
+if(!data.debts[i]||amount<=0)return alert("Choose debt and amount");
+if(amount>data.debts[i].amount)return alert("Payment exceeds debt");
+data.debts[i].amount-=amount;
+data.expenses.push({name:"Debt repayment - "+data.debts[i].name,amount,date:today()});
+if(data.debts[i].amount===0)data.debts.splice(i,1);
+document.getElementById("repayAmount").value="";
+save();
+}
+
+function addSaving(){
+let amount=val("saveAmount");
+if(amount<=0)return alert("Enter savings amount");
+data.savings+=amount;
+document.getElementById("saveAmount").value="";
+save();
+}
+
+function removeItem(type,i){
+if(!confirm("Delete this record?"))return;
+data[type].splice(i,1);save();
+}
+
+function render(){
+let income=data.income.reduce((s,x)=>s+x.amount,0);
+let expenses=data.expenses.reduce((s,x)=>s+x.amount,0);
+let debt=data.debts.reduce((s,x)=>s+x.amount,0);
+document.getElementById("incomeTotal").textContent=money(income);
+document.getElementById("expenseTotal").textContent=money(expenses);
+document.getElementById("debtTotal").textContent=money(debt);
+document.getElementById("savingTotal").textContent=money(data.savings);
+document.getElementById("balanceText").textContent="Recorded income minus expenses: "+money(income-expenses);
+document.getElementById("weeklySalary").value=data.salary;
+document.getElementById("goalTarget").value=data.goal||"";
+let pct=data.goal>0?Math.min(100,data.savings/data.goal*100):0;
+document.getElementById("goalBar").style.width=pct+"%";
+document.getElementById("goalProgress").textContent=money(data.savings)+" saved ("+pct.toFixed(1)+"%)";
+document.getElementById("goalRemaining").textContent=data.goal>0?money(Math.max(0,data.goal-data.savings))+" remaining.":"Set a target to track progress.";
+document.getElementById("debtsList").innerHTML=data.debts.map((d,i)=><div class="rowitem"><span>${safe(d.name)}<small>Outstanding: ${money(d.amount)}</small></span><button class="delete" onclick="removeItem('debts',${i})">Delete</button></div>).join("")||'<p class="muted">No debts yet.</p>';
+document.getElementById("repayDebt").innerHTML=data.debts.map((d,i)=><option value="${i}">${safe(d.name)} - ${money(d.amount)}</option>).join("");
+let entries=[...data.income.map((x,i)=>({...x,type:"Income",list:"income",index:i})),...data.expenses.map((x,i)=>({...x,type:"Expense",list:"expenses",index:i}))].sort((a,b)=>b.date.localeCompare(a.date));
+document.getElementById("history").innerHTML=entries.map(x=><div class="rowitem"><span>${safe(x.name)}<small>${x.date} · ${x.type}</small></span><span class="money">${x.type==="Expense"?"−":"+"}${money(x.amount)} <button class="delete" onclick="removeItem('${x.list}',${x.index})">×</button></span></div>).join("")||'<p class="muted">No transactions yet.</p>';
+}
+
+function exportData(){
+let rows=[["Type","Description","Date","Amount"]];
+data.income.forEach(x=>rows.push(["Income",x.name,x.date,x.amount]));
+data.expenses.forEach(x=>rows.push(["Expense",x.name,x.date,x.amount]));
+let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+let a=document.createElement("a");
+a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+a.download="mazin-money-backup.csv";a.click();URL.revokeObjectURL(a.href);
+}
+render();
+</script>
+</body>
+</html>
